@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>記事プロンプト作成ツール｜ダスキン錦屋 ブログ標準化</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5F7F5; --surface:#FFFFFF; --ink:#1B2430; --ink-soft:#5A6472;
+    --line:#E1E6E0; --line-strong:#CDD5CC;
+    --accent:#0F8A6A; --accent-deep:#0B6B52; --accent-soft:#E8F4EF;
+    --warn:#B4541F; --warn-soft:#FBEEE6;
+    --radius:12px; --radius-sm:8px;
+    --shadow:0 1px 2px rgba(27,36,48,.04), 0 8px 24px rgba(27,36,48,.05);
+    font-family:'Noto Sans JP',"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);line-height:1.75;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent-deep)}
+
+  .topbar{background:var(--surface);border-bottom:1px solid var(--line)}
+  .topbar-inner{max-width:1180px;margin:0 auto;padding:16px 22px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .brand{font-weight:700;font-size:18px;letter-spacing:.01em}
+  .brand .dot{color:var(--accent)}
+  .brand-sub{font-size:12.5px;color:var(--ink-soft);letter-spacing:.02em}
+  .accent-rule{height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-deep) 60%,transparent)}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:22px}
+  .grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card-pad{padding:20px}
+
+  .eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--accent-deep);text-transform:uppercase}
+  h2.sec{font-size:15px;margin:6px 0 16px;font-weight:700}
+
+  label.fld{display:block;margin:14px 0 0}
+  .fld > span{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+  .fld .hint{font-weight:400;color:var(--ink-soft);font-size:12px}
+  input[type=text],input[type=url],select,textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);
+    font:inherit;font-size:14px;color:var(--ink);background:#fff;transition:border-color .15s,box-shadow .15s}
+  textarea{resize:vertical;min-height:88px;line-height:1.7}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%235A6472' d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg label{flex:1;min-width:120px;position:relative}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .seg span{display:block;text-align:center;padding:10px 8px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);
+    font-size:13.5px;cursor:pointer;transition:.15s;background:#fff}
+  .seg .sub{display:block;font-size:11px;color:var(--ink-soft);margin-top:2px}
+  .seg input:checked + span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-deep);font-weight:700}
+  .seg input:focus-visible + span{box-shadow:0 0 0 3px var(--accent-soft)}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--radius-sm);
+    font:inherit;font-weight:700;cursor:pointer;transition:.15s}
+  .btn-primary{width:100%;padding:14px;background:var(--accent);color:#fff;font-size:15px;margin-top:20px}
+  .btn-primary:hover{background:var(--accent-deep)}
+  .btn-ghost{padding:6px 12px;background:#fff;border:1px solid var(--line-strong);color:var(--ink);font-size:12.5px;font-weight:500}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent-deep)}
+
+  details.settings{margin-bottom:16px}
+  details.settings > summary{list-style:none;cursor:pointer;padding:12px 16px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:8px}
+  details.settings > summary::-webkit-details-marker{display:none}
+  details.settings[open] > summary{border-radius:var(--radius) var(--radius) 0 0;border-bottom:0}
+  .settings-body{border:1px solid var(--line);border-top:0;border-radius:0 0 var(--radius) var(--radius);padding:18px;background:var(--surface)}
+  .gear{width:16px;height:16px;flex:none}
+
+  .placeholder{text-align:center;color:var(--ink-soft);padding:56px 24px;font-size:14px}
+  .placeholder svg{opacity:.35;margin-bottom:12px}
+
+  .steps{list-style:none;margin:0 0 16px;padding:16px 18px;background:var(--accent-soft);border-radius:var(--radius-sm);font-size:13px;color:var(--accent-deep)}
+  .steps li{margin:4px 0;padding-left:26px;position:relative}
+  .steps .n{position:absolute;left:0;top:0;width:18px;height:18px;background:var(--accent);color:#fff;border-radius:50%;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .out-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .out-head .lbl{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--accent-deep)}
+  .out-head .tools{margin-left:auto}
+  .promptbox{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;
+    line-height:1.7;background:#1B2430;color:#E6EBE8;padding:16px;border-radius:var(--radius-sm);max-height:520px;overflow:auto}
+  .copied{color:var(--accent-deep)!important;border-color:var(--accent)!important}
+  .warnline{display:none;margin-top:14px;padding:12px 14px;background:var(--warn-soft);color:#7a3a14;font-size:13px;border-radius:var(--radius-sm)}
+  .note{font-size:12px;color:var(--ink-soft);margin-top:14px;padding-top:14px;border-top:1px dashed var(--line-strong)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <span class="brand">記事プロンプト作成ツール<span class="dot">.</span></span>
+    <span class="brand-sub">株式会社錦屋 ／ ブログ品質標準化 — 条件を入れて、GeminiやClaudeに貼るだけ</span>
+  </div>
+</div>
+<div class="accent-rule"></div>
+
+<div class="wrap">
+
+  <details class="settings" id="settings">
+    <summary>
+      <svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      初期設定（フォームURL・フォーム埋め込み）— 一度だけ入れれば保存されます
+    </summary>
+    <div class="settings-body">
+      <div class="eyebrow" style="margin-bottom:10px">① 問い合わせフォームのページURL（CTAのリンク先）</div>
+      <label class="fld"><span>害虫駆除（横浜）の問い合わせフォームURL <span class="hint">pestcontrol-duskin.com</span></span>
+        <input type="url" id="formPest" placeholder="https://pestcontrol-duskin.com/contact/"></label>
+      <label class="fld"><span>害虫駆除（名古屋千成通）の問い合わせフォームURL <span class="hint">pestcontrol-nagoya.com</span></span>
+        <input type="url" id="formNagoya" placeholder="https://www.pestcontrol-nagoya.com/toiawase/"></label>
+      <label class="fld"><span>ハウスクリーニングの問い合わせフォームURL <span class="hint">housecleaning-duskin.com</span></span>
+        <input type="url" id="formClean" placeholder="https://housecleaning-duskin.com/contact/"></label>
+
+      <div class="eyebrow" style="margin:22px 0 10px">② 記事内に埋め込むフォームのショートコード（Contact Form 7）</div>
+      <p style="font-size:12px;color:var(--ink-soft);margin:0 0 10px">WordPress管理画面の「お問い合わせ」→ 各フォームに表示されているショートコードをそのままコピーして貼ってください。空欄の場合、埋め込みなしのCTAになります。</p>
+      <label class="fld"><span>害虫駆除（横浜）のショートコード</span>
+        <input type="text" id="scPest" placeholder='[contact-form-7 id="123" title="お問い合わせ"]'></label>
+      <label class="fld"><span>害虫駆除（名古屋千成通）のショートコード</span>
+        <input type="text" id="scNagoya" placeholder='[contact-form-7 id="456" title="お問い合わせ"]'></label>
+      <label class="fld"><span>ハウスクリーニングのショートコード</span>
+        <input type="text" id="scClean" placeholder='[contact-form-7 id="789" title="お問い合わせ"]'></label>
+
+      <button class="btn btn-ghost" id="saveSettings" style="margin-top:16px">設定を保存</button>
+      <span id="saveMsg" style="font-size:12.5px;color:var(--accent-deep);margin-left:10px"></span>
+    </div>
+  </details>
+
+  <div class="grid">
+    <!-- 入力 -->
+    <div class="card card-pad">
+      <div class="eyebrow">Input</div>
+      <h2 class="sec">記事の条件を入力</h2>
+
+      <label class="fld"><span>サイト</span></label>
+      <div class="seg" id="siteSeg">
+        <label><input type="radio" name="site" value="pest" checked><span>害虫駆除（横浜）<span class="sub">pestcontrol-duskin.com</span></span></label>
+        <label><input type="radio" name="site" value="nagoya"><span>害虫駆除（名古屋千成通）<span class="sub">pestcontrol-nagoya.com</span></span></label>
+        <label><input type="radio" name="site" value="clean"><span>ハウスクリーニング<span class="sub">housecleaning-duskin.com</span></span></label>
+      </div>
+
+      <label class="fld" style="margin-top:16px"><span>作成モード</span></label>
+      <div class="seg" id="modeSeg">
+        <label><input type="radio" name="mode" value="new" checked><span>新規作成</span></label>
+        <label><input type="radio" name="mode" value="rewrite"><span>リライト</span></label>
+      </div>
+
+      <label class="fld" id="existingWrap" style="display:none"><span>既存記事（本文をそのまま貼り付け） <span class="hint">HTML／テキストどちらでも可</span></span>
+        <textarea id="existing" placeholder="リライト元の記事本文を貼り付けてください"></textarea></label>
+
+      <label class="fld"><span>記事のテーマ／狙うキーワード <span class="hint">必須</span></span>
+        <input type="text" id="keyword" placeholder="例：ゴキブリ 駆除 自分で／エアコンクリーニング 頻度"></label>
+
+      <label class="fld"><span>サービス・作業の種別 <span class="hint">任意</span></span>
+        <input type="text" id="service" placeholder="例：ゴキブリ駆除／エアコン内部洗浄／シロアリ点検"></label>
+
+      <label class="fld"><span>想定読者・検索意図 <span class="hint">任意</span></span>
+        <input type="text" id="reader" placeholder="例：賃貸で自分で対策したい人／プロ依頼を検討中の主婦層"></label>
+
+      <label class="fld"><span>盛り込みたい内容・メモ <span class="hint">任意</span></span>
+        <textarea id="memo" placeholder="例：夏場に増える理由に触れる／料金相場の目安／ダスキンの定期サービスへ自然につなげる"></textarea></label>
+
+      <label class="fld"><span>文体トーン <span class="hint">アイキャッチ画像のテイストも連動します</span></span>
+        <select id="tone">
+          <option value="standard" selected>親しみやすく丁寧（標準）</option>
+          <option value="expert">専門性を重視</option>
+          <option value="casual">やわらかくカジュアル</option>
+        </select></label>
+
+      <button class="btn btn-primary" id="genBtn">プロンプトを作成</button>
+      <div class="warnline" id="warnline"></div>
+
+      <p class="note">出力プロンプトには、H2のみ・目次手打ちなし・FAQは<code>&lt;details&gt;</code>・インラインCSS最小・末尾CTA自動付与という共通ルールがすべて含まれます。追加課金は発生しません（GeminiやClaudeのチャットに貼るだけ）。</p>
+    </div>
+
+    <!-- 出力 -->
+    <div class="card card-pad" id="outCard">
+      <div class="placeholder" id="placeholder">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2M9 21h6M12 7v14M8 7h8"/></svg>
+        <div>条件を入力して「プロンプトを作成」を押すと、<br>そのままコピーして使える指示文がここに表示されます。</div>
+      </div>
+      <div id="result" style="display:none">
+        <ol class="steps">
+          <li><span class="n">1</span>下のプロンプトを「コピー」</li>
+          <li><span class="n">2</span>Gemini または Claude のチャットに貼り付けて送信</li>
+          <li><span class="n">3</span>出力（タイトル・メタ・スラッグ・本文HTML）をWordPressへ</li>
+          <li><span class="n">4</span>アイキャッチ画像用プロンプトはGeminiに貼って画像生成</li>
+        </ol>
+        <div class="out-head"><span class="lbl">生成用プロンプト</span>
+          <div class="tools"><button class="btn btn-ghost" id="copyBtn">プロンプトをコピー</button></div></div>
+        <pre class="promptbox" id="promptbox"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const LS = {pest:'kinshaya_kiji_form_pest', nagoya:'kinshaya_kiji_form_nagoya', clean:'kinshaya_kiji_form_clean'};
+const SC = {pest:'kinshaya_kiji_sc_pest', nagoya:'kinshaya_kiji_sc_nagoya', clean:'kinshaya_kiji_sc_clean'};
+
+/* 設定 */
+function loadSettings(){
+  document.querySelector('#formPest').value   = localStorage.getItem(LS.pest) || '';
+  document.querySelector('#formNagoya').value = localStorage.getItem(LS.nagoya) || '';
+  document.querySelector('#formClean').value  = localStorage.getItem(LS.clean) || '';
+  document.querySelector('#scPest').value     = localStorage.getItem(SC.pest) || '';
+  document.querySelector('#scNagoya').value   = localStorage.getItem(SC.nagoya) || '';
+  document.querySelector('#scClean').value    = localStorage.getItem(SC.clean) || '';
+}
+document.querySelector('#saveSettings').addEventListener('click', ()=>{
+  localStorage.setItem(LS.pest,   document.querySelector('#formPest').value.trim());
+  localStorage.setItem(LS.nagoya, document.querySelector('#formNagoya').value.trim());
+  localStorage.setItem(LS.clean,  document.querySelector('#formClean').value.trim());
+  localStorage.setItem(SC.pest,   document.querySelector('#scPest').value.trim());
+  localStorage.setItem(SC.nagoya, document.querySelector('#scNagoya').value.trim());
+  localStorage.setItem(SC.clean,  document.querySelector('#scClean').value.trim());
+  const m = document.querySelector('#saveMsg'); m.textContent='保存しました';
+  setTimeout(()=> m.textContent='', 2000);
+});
+loadSettings();
+
+/* リライト欄の表示切替 */
+document.querySelectorAll('input[name=mode]').forEach(r=>{
+  r.addEventListener('change', ()=>{
+    document.querySelector('#existingWrap').style.display =
+      (r.value==='rewrite' && r.checked) ? 'block' : 'none';
+  });
+});
+
+/* サイト別の文脈・CTA */
+const SITE = {
+  pest:{
+    domain:'pestcontrol-duskin.com',
+    context:'このサイトは害虫・害獣の駆除サービス（ダスキン ターミニックス 東寺尾支店）のブログです。対応エリアは主に横浜市・川崎市・品川区。読者は一般家庭の消費者で、「自分でできる対策」と「プロに依頼するメリット」の両面を求めています。',
+    ctaLead:'害虫・害獣のトラブルでお困りの際は、私たちにお任せください。',
+    tel:'045-584-0110', hours:'平日9:00〜18:00'
+  },
+  nagoya:{
+    domain:'pestcontrol-nagoya.com',
+    context:'このサイトは害虫・害獣の駆除サービス（ダスキン名古屋千成通ターミニックス店／株式会社錦屋）のブログです。対応エリアは名古屋市（中村区・中区・中川区・港区・西区・北区・東区・熱田区・南区・千種区・昭和区・瑞穂区・守山区・名東区・天白区・緑区）を中心に、海部郡大治町・清須市・あま市・稲沢市一部・北名古屋市一部・春日井市一部など愛知県内にも対応。ご家庭から飲食店・ビル・食品工場まで幅広く対応しています。読者は一般家庭の消費者が中心で、「自分でできる対策」と「プロに依頼するメリット」の両面を求めています。地域名（名古屋）を自然に織り込むと効果的です。薬剤を最小限に抑え人と環境に配慮する方針、予防管理に重点を置いたI.P.M（総合的有害生物管理）の考え方に沿った内容にしてください。',
+    ctaLead:'名古屋で害虫・害獣のトラブルでお困りの際は、私たちにお任せください。',
+    tel:'052-462-8711', hours:'平日9:00〜18:00'
+  },
+  clean:{
+    domain:'housecleaning-duskin.com',
+    context:'このサイトはハウスクリーニングサービス（ダスキン）のブログです。読者は一般家庭の消費者で、「自分でできるお掃除のコツ」と「プロに依頼するメリット」の両面を求めています。',
+    ctaLead:'おうちの汚れやお掃除のお悩みは、お気軽にご相談ください。',
+    tel:'045-584-0110', hours:'平日9:00〜18:00'
+  }
+};
+function ctaBlock(siteKey){
+  const s = SITE[siteKey];
+  const url = localStorage.getItem(LS[siteKey]) || '（設定でフォームURLを入力してください）';
+  const sc  = (localStorage.getItem(SC[siteKey]) || '').trim();
+  let html = `<h2>お問い合わせ・ご相談</h2>
+<p>${s.ctaLead}お電話の際は、「ブログを見た」とお伝えいただくとご案内がスムーズです。</p>
+<p><strong>お電話：${s.tel}</strong>（受付時間：${s.hours}）</p>
+<p>メールでのご相談は、<a href="${url}">お問い合わせフォーム</a>から24時間受け付けております。お気軽にお問い合わせください。</p>`;
+  if(sc){
+    html += `\n<p>下記のフォームからも、そのままご相談いただけます。</p>\n${sc}`;
+  }
+  return html;
+}
+const TONE = {
+  standard:'一般家庭の読者に語りかけるように、親しみやすく丁寧に。専門用語は必ずかみ砕いて説明する。',
+  expert:'正確さと専門性を重視しつつ、一般読者にも理解できるようやさしく解説する。',
+  casual:'肩の力を抜いた、やわらかく読みやすい語り口で。ただし信頼感は損なわない。'
+};
+
+/* トーン連動のアイキャッチ画像テイスト */
+const IMG_STYLE = {
+  standard:'明るく清潔感のある実写風の写真。やわらかい自然光、生活感のある温かいトーン。',
+  expert:'落ち着いた信頼感のある実写風の写真。プロの作業や道具が伝わる、きちんとした構図。',
+  casual:'親しみやすいフラットイラスト風。明るい色使いで、ポップで軽やかな雰囲気。'
+};
+
+/* プロンプト組み立て */
+function buildPrompt(v){
+  const s = SITE[v.site];
+  const cta = ctaBlock(v.site);
+  let cond = `- 狙うキーワード／テーマ：${v.keyword}\n`;
+  if(v.service) cond += `- サービス・作業の種別：${v.service}\n`;
+  if(v.reader)  cond += `- 想定読者・検索意図：${v.reader}\n`;
+  if(v.memo)    cond += `- 盛り込みたい内容・メモ：${v.memo}\n`;
+  cond += `- 作成モード：${v.mode==='rewrite' ? 'リライト' : '新規作成'}`;
+  let rewrite = '';
+  if(v.mode==='rewrite'){
+    rewrite = `\n\n【リライト元の既存記事】この記事を、上記ルールに沿って全面的に再構成・加筆してください。冗長・重複を削り、情報の鮮度・網羅性・独自性を高めます（語尾の言い換えだけで終わらせないこと）。\n----- 既存記事ここから -----\n${v.existing}\n----- 既存記事ここまで -----`;
+  }
+
+  return `あなたは、${s.domain} のブログを担当するプロの編集者兼ライターです。担当者が誰であっても一定水準以上の品質になるよう、以下のルールを厳密に守って記事を1本作成してください。
+
+【サイトの前提】
+${s.context}
+
+【必ず守る構成ルール】
+1. 見出しは <h2> のみを使用する。<h1><h3><h4> は使わない（プラグインの目次がH2のみを拾う設定のため）。
+2. 目次ブロックは絶対に自分で書かない（Table of Contents Plus が自動生成するため）。
+3. 「よくある質問」は <details><summary>質問</summary><p>回答</p></details> のアコーディオン形式で作る。
+4. インラインCSS（style属性）は原則使わない。装飾はプラグイン側に任せ、素直なHTMLにする。
+5. 構成は「導入文（リード）→ 本文（複数の<h2>セクション）→ <h2>よくある質問（<details>形式）」の流れ。
+
+【内容とトーン】
+- ${TONE[v.tone]}
+- DIYでできる対策・コツと、ダスキンにプロ依頼するメリットの両面をバランスよく盛り込む。
+- 具体的・実用的で、読者の検索意図に正面から答える。網羅性と独自性を意識する。
+- 誇大表現、効果の断定・保証、医療的な断定は避ける（景品表示法・薬機法に配慮した表現）。
+- 料金・金額の情報は、勝手な数字を作らない。正確な金額が分からない場合は、具体的な料金を断定せず「作業内容によって異なります」等の一般的な表現にとどめるか、記載しない（実際の金額は必ず公式サイトで確認する前提とする）。
+
+【SEO】
+- SEOタイトル：全角32文字前後。狙うキーワードを前方に自然に含める。
+- メタディスクリプション：全角120文字前後。検索意図に答える要約に、クリックしたくなる一文を添える。
+- URLスラッグ：半角小文字の英単語をハイフン（-）でつないだ短いものにする。日本語・全角・記号は使わない。記事の主題を表す3〜5語程度で簡潔に（例：bathroom-cleaning-diy、rangehood-cleaning-discount）。
+
+【今回の記事条件】
+${cond}${rewrite}
+
+【本文の末尾に、必ず次のHTMLをそのまま（改変せず）追加してください】
+※ [contact-form-7 ...] のような角括弧の記述（ショートコード）が含まれる場合は、1文字も変えずにそのまま出力してください。HTMLタグで囲んだり、内容を書き換えたりしないこと。
+${cta}
+
+【アイキャッチ画像用プロンプト】
+記事の内容にふさわしいアイキャッチ画像を、Geminiの画像生成で作るためのプロンプトも作成してください。
+- テイスト：${IMG_STYLE[v.tone]}
+- 記事の主題が一目で伝わる情景・被写体にする。
+- 横長（16:9）のブログのアイキャッチ用であることを明記する。
+- 【必須】画像の中に文字・ロゴ・数字を一切入れないよう明記する（日本語文字が崩れるため）。
+- 【必須】清潔感を損なわない表現にする。害虫・害獣がテーマの場合も、不快・グロテスクな描写や虫のリアルなアップは避け、住まいや対策・清潔な暮らしを象徴する情景で表現する。
+- プロンプトは日本語で、そのままGeminiに貼り付けて使える完成した文にする。
+
+【出力の形式】次の5点を、この順番で出力してください。
+1. SEOタイトル（末尾に文字数を併記）
+2. メタディスクリプション（末尾に文字数を併記）
+3. URLスラッグ（半角小文字＋ハイフンのみ。WordPressのパーマリンクにそのまま貼れる形で）
+4. アイキャッチ画像用プロンプト（Geminiにそのまま貼れる形で、コードブロックで出力）
+5. 本文HTML（コードブロックで出力。末尾に上記CTAのHTMLを含めること）`;
+}
+
+/* 実行 */
+document.querySelector('#genBtn').addEventListener('click', ()=>{
+  const v = {
+    site:    document.querySelector('input[name=site]:checked').value,
+    mode:    document.querySelector('input[name=mode]:checked').value,
+    keyword: document.querySelector('#keyword').value.trim(),
+    service: document.querySelector('#service').value.trim(),
+    reader:  document.querySelector('#reader').value.trim(),
+    memo:    document.querySelector('#memo').value.trim(),
+    tone:    document.querySelector('#tone').value,
+    existing:document.querySelector('#existing').value.trim()
+  };
+  const warn = document.querySelector('#warnline');
+  warn.style.display='none';
+  if(!v.keyword){ warn.textContent='「記事のテーマ／狙うキーワード」は必須です。'; warn.style.display='block'; return; }
+  if(v.mode==='rewrite' && !v.existing){ warn.textContent='リライトモードでは、既存記事の本文を貼り付けてください。'; warn.style.display='block'; return; }
+
+  const prompt = buildPrompt(v);
+  document.querySelector('#promptbox').textContent = prompt;
+  document.querySelector('#placeholder').style.display='none';
+  document.querySelector('#result').style.display='block';
+});
+
+/* コピー */
+document.querySelector('#copyBtn').addEventListener('click', function(){
+  navigator.clipboard.writeText(document.querySelector('#promptbox').textContent).then(()=>{
+    const o=this.textContent; this.textContent='コピー済み'; this.classList.add('copied');
+    setTimeout(()=>{ this.textContent=o; this.classList.remove('copied'); }, 1500);
+  });
+});
+</script>
+</body>
+</html>
